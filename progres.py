@@ -289,24 +289,50 @@ else:
                             val = 100 if val else 0
                             st.session_state.database_tasks[area_terpilih][main_task][printilan] = val
 
-                        unik_key = f"sld_{area_terpilih}_{main_task}_{printilan}"
+                        num_key = f"num_{area_terpilih}_{main_task}_{printilan}"
+                        chk_key = f"chk_{area_terpilih}_{main_task}_{printilan}"
 
-                        def update_status(a=area_terpilih, p=main_task, pr=printilan, key=unik_key):
-                            st.session_state.database_tasks[a][p][pr] = st.session_state[key]
+                        def sinkron_dari_angka(a=area_terpilih, p=main_task, pr=printilan, nk=num_key, ck=chk_key):
+                            angka = int(st.session_state[nk])
+                            st.session_state.database_tasks[a][p][pr] = angka
+                            st.session_state[ck] = (angka == 100)
                             simpan_database()
 
-                        c1, c2 = st.columns([1, 10])
-                        with c1:
-                            if val == 100:
-                                st.markdown("<h4 style='color:green; margin-top:20px;'>✅</h4>", unsafe_allow_html=True)
+                        def sinkron_dari_centang(a=area_terpilih, p=main_task, pr=printilan, nk=num_key, ck=chk_key):
+                            if st.session_state[ck]:
+                                st.session_state[nk] = 100
+                                st.session_state.database_tasks[a][p][pr] = 100
                             else:
-                                st.markdown("<h4 style='color:gray; margin-top:20px;'>⚙️</h4>", unsafe_allow_html=True)
+                                st.session_state[nk] = 0
+                                st.session_state.database_tasks[a][p][pr] = 0
+                            simpan_database()
+
+                        num_kwargs = {} if num_key in st.session_state else {"value": int(val)}
+                        chk_kwargs = {} if chk_key in st.session_state else {"value": (int(val) == 100)}
+
+                        c1, c2, c3 = st.columns([6, 2, 2], vertical_alignment="center")
+                        with c1:
+                            ikon = "✅" if val == 100 else "⚙️"
+                            warna = "green" if val == 100 else "gray"
+                            st.markdown(
+                                f"<div style='font-size:15px; color:{warna};'><b>{ikon}</b> {printilan}</div>",
+                                unsafe_allow_html=True
+                            )
                         with c2:
-                            st.slider(
-                                printilan,
-                                min_value=0, max_value=100, value=val, step=5,
-                                key=unik_key,
-                                on_change=update_status
+                            st.number_input(
+                                "Progres",
+                                min_value=0, max_value=100, step=10,
+                                key=num_key,
+                                on_change=sinkron_dari_angka,
+                                label_visibility="collapsed",
+                                **num_kwargs
+                            )
+                        with c3:
+                            st.checkbox(
+                                "Selesai",
+                                key=chk_key,
+                                on_change=sinkron_dari_centang,
+                                **chk_kwargs
                             )
             
             # Tombol kecil untuk kembali ke atas
